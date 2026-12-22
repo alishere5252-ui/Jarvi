@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jarvis</title>
+</head>
+<body style="font:20px sans-serif;text-align:center;padding:20px">
+<h1>Jarvis</h1>
+<button id="b" style="font-size:30px;padding:20px">Gapiring</button>
+<p><input id="t" style="font-size:20px"> <button id="k" style="font-size:20px">OK</button></p>
+<div id="o">Yuklanmadi</div>
+<script>
+var kontakt={ona:"+998901234567",dada:"+998901234567"};
+var t=document.getElementById("t"), o=document.getElementById("o");
+o.textContent="Tayyor";
+window.onerror=function(m){o.textContent="Xato: "+m;};
+
+function say(x){
+  o.textContent=x;
+  if(window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(x));
+}
+async function run(q){
+  q=q.toLowerCase().trim();
+  if(!q) return;
+  var ism=Object.keys(kontakt).find(function(k){return q.includes(k);});
+  var v=q.match(/(\d{1,2})[:. ](\d{2})/);
+  if(q.includes("salom")) say("Salom! Qanday yordam beraman?");
+  else if(q.includes("tel")&&ism){
+    say("Pastdagi havolani bosing");
+    o.innerHTML+='<p><a href="tel:'+kontakt[ism]+'">Qo\'ng\'iroq qilish</a></p>';
+  } else if(q.includes("budilnik")&&v){
+    var d=new Date();
+    d.setHours(v[1],v[2],0,0);
+    if(d<new Date()) d.setDate(d.getDate()+1);
+    setTimeout(function(){say("Turing! Vaqt bo'ldi!");},d-new Date());
+    say("Budilnik qo'yildi: "+v[0]+". Sahifani yopmang");
+  } else if(q.includes("soat")) say("Hozir "+new Date().toTimeString().slice(0,5));
+  else {
+    say("Qidiryapman");
+    try{
+      var r=await fetch("https://uz.wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=1&prop=extracts&exintro&explaintext&exsentences=2&format=json&origin=*&gsrsearch="+encodeURIComponent(q.replace(/ (kim|nima)\??$/,"")));
+      var j=await r.json();
+      say(Object.values(j.query.pages)[0].extract);
+    }catch(e){say("Javob topolmadim");}
+  }
+}
+document.getElementById("k").onclick=function(){run(t.value);};
+document.getElementById("b").onclick=function(){
+  var S=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!S) return say("Bu brauzer ovozni tanimaydi");
+  var s=new S();
+  s.lang="uz-UZ";
+  s.onresult=function(e){run(e.results[0][0].transcript);};
+  s.onerror=function(e){say("Xato: "+e.error);};
+  o.textContent="Eshityapman...";
+  s.start();
+};
+</script>
+</body>
+</html>
